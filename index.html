@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="color-scheme" content="dark only">
+<title>Charm TV Remote</title>
+<style>
+  :root { color-scheme: dark only; }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { width: 480px; height: 480px; overflow: hidden; background: #000; }
+  body {
+    font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: #f2f2f5; touch-action: manipulation; user-select: none;
+    display: flex; flex-direction: column;
+  }
+  button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+  button:active { filter: brightness(1.5); }
+
+  /* Top edge: corner pockets are the controls; the top-centre stays clear
+     for the camera. Power lives top-left, Home top-right. */
+  .topbar { display: flex; justify-content: space-between; padding: 14px 18px 0; }
+  .pocket {
+    width: 64px; height: 56px; border-radius: 20px;
+    background: #1c1c22; border: 1px solid #34343e;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; font-weight: 600; letter-spacing: .04em;
+  }
+  .pocket.power { color: #ff9f8a; }
+  .pocket.off { color: #8e8e99; }
+
+  .status {
+    text-align: center; padding: 8px 60px 2px; min-height: 52px;
+  }
+  .status .app { font-size: 21px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .status .sub { font-size: 14px; color: #a7a7b3; margin-top: 2px; }
+
+  /* App carousel: one horizontal snap strip; tap a tile to launch it. */
+  .carousel {
+    display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory;
+    padding: 10px 70px 12px; scrollbar-width: none;
+  }
+  .carousel::-webkit-scrollbar { display: none; }
+  .tile {
+    flex: 0 0 auto; width: 118px; height: 76px; border-radius: 18px;
+    background: #17171d; border: 1px solid #2c2c36; scroll-snap-align: center;
+    display: flex; align-items: center; justify-content: center; text-align: center;
+    font-size: 16px; font-weight: 600; padding: 8px;
+  }
+  .tile.live { border-color: #d8b25c; color: #ffd97a; }
+
+  /* D-pad: one continuous cross molded into the lower half of the glass,
+     ENTER in the middle. Corner pockets flank it: Back and Exit. */
+  .padzone { flex: 1; position: relative; }
+  .dpad {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -54%);
+    width: 252px; height: 252px;
+  }
+  .dpad button {
+    position: absolute; background: #1c1c22; border: 1px solid #34343e;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px; color: #e8e8ee;
+  }
+  .dpad .up    { left: 84px; top: 0;    width: 84px; height: 84px; border-radius: 22px 22px 8px 8px; }
+  .dpad .down  { left: 84px; top: 168px; width: 84px; height: 84px; border-radius: 8px 8px 22px 22px; }
+  .dpad .left  { left: 0;   top: 84px;  width: 84px; height: 84px; border-radius: 22px 8px 8px 22px; }
+  .dpad .right { left: 168px; top: 84px; width: 84px; height: 84px; border-radius: 8px 22px 22px 8px; }
+  .dpad .ok {
+    left: 84px; top: 84px; width: 84px; height: 84px; border-radius: 50%;
+    background: #26262f; font-size: 17px; font-weight: 700; letter-spacing: .05em;
+  }
+  .corner {
+    position: absolute; bottom: 16px; width: 76px; height: 58px; border-radius: 20px;
+    background: #1c1c22; border: 1px solid #34343e;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 600; letter-spacing: .03em;
+  }
+  .corner.back { left: 18px; }
+  .corner.exit { right: 18px; }
+  .media {
+    position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 10px;
+  }
+  .media button {
+    width: 58px; height: 58px; border-radius: 50%;
+    background: #1c1c22; border: 1px solid #34343e; font-size: 18px;
+  }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <button class="pocket power" id="powerBtn" aria-label="Power">&#9211;</button>
+    <button class="pocket" id="homeBtn">HOME</button>
+  </div>
+
+  <div class="status">
+    <div class="app" id="fgApp">TV Remote</div>
+    <div class="sub" id="fgSub">connecting&hellip;</div>
+  </div>
+
+  <div class="carousel" id="carousel"></div>
+
+  <div class="padzone">
+    <div class="dpad">
+      <button class="up"    data-key="UP">&#9650;</button>
+      <button class="left"  data-key="LEFT">&#9664;</button>
+      <button class="ok"    data-key="ENTER">OK</button>
+      <button class="right" data-key="RIGHT">&#9654;</button>
+      <button class="down"  data-key="DOWN">&#9660;</button>
+    </div>
+    <button class="corner back" data-key="BACK">BACK</button>
+    <div class="media">
+      <button data-key="REWIND" aria-label="Rewind">&#9194;</button>
+      <button data-key="PLAY" aria-label="Play / pause">&#9199;</button>
+      <button data-key="FASTFORWARD" aria-label="Fast forward">&#9193;</button>
+    </div>
+    <button class="corner exit" data-key="EXIT">EXIT</button>
+  </div>
+
+<script>
+"use strict";
+/*
+ * Charm TV Remote — client (reference implementation).
+ *
+ * Transport adapter: this file talks to the Python bridge (ssap_bridge.py)
+ * over its local HTTP API. When you build this as a Muse Space, wire the
+ * Space's server actions to the same bridge endpoints and swap the fetch
+ * calls below for action calls — the mapping is one-to-one:
+ *
+ *   refreshStatus()  ->  GET  /status     (Space action: status)
+ *   sendKey(name)    ->  POST /key        (Space action: sendKey, tap-only)
+ *   launchApp(id)    ->  POST /launch     (Space action: launch)
+ *   setPower(on)     ->  POST /power      (Space action: power)
+ *   loadUsage()      ->  GET  /usage      (Space action: getusage)
+ */
+const BRIDGE = "http://127.0.0.1:8773";   // bridge address for this client
+const BRIDGE_TOKEN = "";                  // must match BRIDGE_TOKEN if set
+
+async function call(path, body) {
+  const opts = { headers: { "X-Bridge-Token": BRIDGE_TOKEN } };
+  if (body !== undefined) {
+    opts.method = "POST";
+    opts.headers["Content-Type"] = "application/json";
+    opts.body = JSON.stringify(body);
+  }
+  const r = await fetch(BRIDGE + path, opts);
+  if (!r.ok) throw new Error(path + " -> " + r.status);
+  return r.json();
+}
+
+function buzz() { try { navigator.vibrate && navigator.vibrate(12); } catch (e) {} }
+
+const fgApp = document.getElementById("fgApp");
+const fgSub = document.getElementById("fgSub");
+const carousel = document.getElementById("carousel");
+const powerBtn = document.getElementById("powerBtn");
+let tvReachable = false;
+let usage = {};
+
+async function loadUsage() {
+  try { const u = await call("/usage"); usage = (u && u.apps) || {}; }
+  catch (e) { usage = {}; }
+}
+
+function renderCarousel(status) {
+  const items = [];
+  (status.apps || []).forEach(a => items.push({ id: a.id, label: a.title }));
+  (status.inputs || []).forEach(i => { if (i.id) items.push({ id: i.id, label: i.label || i.id }); });
+  // Most-watched first, so the apps you actually use sit at the start.
+  items.sort((a, b) => ((usage[b.id] || {}).seconds || 0) - ((usage[a.id] || {}).seconds || 0));
+  carousel.innerHTML = "";
+  items.forEach(it => {
+    const b = document.createElement("button");
+    b.className = "tile" + (it.id === status.foreground ? " live" : "");
+    b.textContent = it.label;
+    b.addEventListener("click", () => { buzz(); launchApp(it.id); });
+    carousel.appendChild(b);
+  });
+}
+
+async function refreshStatus() {
+  try {
+    const st = await call("/status");
+    tvReachable = true;
+    const fg = (st.apps || []).find(a => a.id === st.foreground);
+    fgApp.textContent = fg ? fg.title : (st.foreground || "On");
+    fgSub.textContent = st.volume != null
+      ? "Volume " + st.volume + (st.muted ? " (muted)" : "")
+      : "connected";
+    powerBtn.classList.remove("off");
+    renderCarousel(st);
+    schedule(20000);
+  } catch (e) {
+    tvReachable = false;
+    fgApp.textContent = "TV off or unreachable";
+    fgSub.textContent = "tap power to try Wake-on-LAN";
+    powerBtn.classList.add("off");
+    schedule(60000);
+  }
+}
+
+let timer = null;
+function schedule(ms) {
+  clearTimeout(timer);
+  if (!document.hidden) timer = setTimeout(refreshStatus, ms);
+}
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) refreshStatus(); else clearTimeout(timer);
+});
+
+async function sendKey(name) {
+  try { await call("/key", { name }); } catch (e) { refreshStatus(); }
+}
+async function launchApp(id) {
+  try { await call("/launch", { id }); setTimeout(refreshStatus, 1200); }
+  catch (e) { refreshStatus(); }
+}
+async function setPower(on) {
+  try { await call("/power", { on }); setTimeout(refreshStatus, 2500); }
+  catch (e) { refreshStatus(); }
+}
+
+document.querySelectorAll("[data-key]").forEach(b => {
+  b.addEventListener("click", () => { buzz(); sendKey(b.dataset.key); });
+});
+document.getElementById("homeBtn").addEventListener("click", () => { buzz(); sendKey("HOME"); });
+powerBtn.addEventListener("click", () => { buzz(); setPower(!tvReachable); });
+
+loadUsage().then(refreshStatus);
+</script>
+</body>
+</html>
