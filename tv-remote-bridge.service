@@ -1,0 +1,21 @@
+[Unit]
+Description=Charm TV Remote SSAP bridge (LG webOS, via Muse Home Link)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+# Adjust paths: point ExecStart at your copy of ssap_bridge.py and
+# EnvironmentFile at a file (mode 0600) holding your configuration:
+#   HTTPS_PROXY=...        (the Muse runtime proxy; the bridge swaps in
+#                           the Home Link tunnel port 3129 itself)
+#   TV_IP=192.168.1.50
+#   TV_MAC=                (optional, for Wake-on-LAN power-on)
+#   WOL_COMMAND=           (optional, e.g. wakeonlan {mac})
+#   BRIDGE_TOKEN=          (optional shared secret for the local API)
+ExecStart=/usr/bin/python3 /opt/charm-tv-remote/ssap_bridge.py
+EnvironmentFile=/opt/charm-tv-remote/bridge.env
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
